@@ -864,13 +864,14 @@
       <div class="gh-steps">
 
         <!-- Step 1: clickable → github.com/login -->
-        <a href="https://github.com/login" target="_blank" class="gh-step">
+        <div class="gh-step clickable" onclick="window.open('https://github.com/login','_blank')">
           <div class="gh-step-num">1</div>
           <div class="gh-step-body">
-            <h4>Sign in to GitHub with your Salesforce account</h4>
-            <p>Click here to open GitHub. Use <strong>"Sign in with Google"</strong> and your <code>@salesforce.com</code> email — you already have access.</p>
+            <h4>Sign in to GitHub — use a personal account</h4>
+            <p>GitHub Pages is free with any personal GitHub account. Click here to sign in. <strong>If you see an "Enterprise Managed User (EMU)" error</strong> after trying your @salesforce.com email, your account is restricted — don't troubleshoot it, just use (or create) a free personal GitHub account instead.</p>
+            <span class="gh-step-warning" style="background:none;border:none;padding:0;margin-top:6px;display:inline-block;">No personal account yet? <a href="https://github.com/signup" target="_blank" onclick="event.stopPropagation()" style="color:var(--sf-blue);font-weight:700;text-decoration:underline;">Sign up free →</a> (60 seconds)</span>
           </div>
-        </a>
+        </div>
 
         <!-- Step 2: clickable → github.com/new -->
         <a href="https://github.com/new" target="_blank" class="gh-step">
@@ -888,6 +889,7 @@
             <h4>Upload all three HTML files</h4>
             <p>Drop your files below to confirm you have all three, then upload those same files in your GitHub repo. Click <strong>Commit changes</strong>.</p>
             <span class="gh-step-warning">All three files must be uploaded together — they link to each other.</span>
+            <span class="gh-step-warning" style="display:block;margin-top:4px;">Gemini saves files as "gemini-code-....html" — rename them to exactly <code style="background:#FEF9C3;">index.html</code>, <code style="background:#FEF9C3;">team.html</code>, <code style="background:#FEF9C3;">exec-summary.html</code> before uploading.</span>
 
             <div class="gh-drop-zone" id="gh-drop-zone"
               ondragover="ghDragOver(event)" ondragleave="ghDragLeave(event)" ondrop="ghDrop(event)"
@@ -1420,10 +1422,22 @@ function ghRenderFiles() {
     </div>`)
   ].join('');
 
+  // Detect Gemini's default export names (e.g. "gemini-code-1796247727637.html")
+  const geminiNamed = ghFiles.filter(f => /^gemini[-_]?code/i.test(f.name) && !REQUIRED_FILES.includes(f.name.toLowerCase()));
+
   if (missing.length === 0) {
     readyEl.classList.add('visible');
     missingEl.classList.remove('visible');
     missingEl.innerHTML = '';
+  } else if (geminiNamed.length > 0) {
+    readyEl.classList.remove('visible');
+    missingEl.classList.add('visible');
+    const sorted = [...geminiNamed].sort((a, b) => a.name.localeCompare(b.name));
+    const rows = missing.map((req, i) => {
+      const src = sorted[i] ? sorted[i].name : '(an extra file above)';
+      return `<div style="margin-top:4px;"><code style="background:#FDE68A;border-radius:3px;padding:1px 4px;">${src}</code> → <code style="background:#FDE68A;border-radius:3px;padding:1px 4px;">${req}</code></div>`;
+    }).join('');
+    missingEl.innerHTML = `These look like Gemini's default export names — rename them before uploading (order below matches how Gemini generates them: deck → team → summary; double-check by opening each file):${rows}`;
   } else {
     readyEl.classList.remove('visible');
     missingEl.classList.add('visible');
